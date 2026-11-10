@@ -29,15 +29,13 @@
       #   checkCond "geppetto.provides.kgb33" kgb33-at-geppetto.programs.neovim.enable;
       checks."geppetto enabled kgb33 git" =
         checkCond "geppetto.provides.kgb33" kgb33-at-geppetto.programs.git.enable;
-      checks."vicinae uses cached nixpkgs package" =
-        checkCond "vicinae-uses-nixpkgs-package" (
-          kgb33-at-blue.programs.vicinae.package == bluePkgs.vicinae
-        );
-      checks."hyprland uses cached nixpkgs packages" =
-        checkCond "hyprland-uses-nixpkgs-packages" (
-          kgb33-at-blue.wayland.windowManager.hyprland.package == bluePkgs.hyprland
-          && kgb33-at-blue.wayland.windowManager.hyprland.portalPackage
-          == bluePkgs.xdg-desktop-portal-hyprland
-        );
+      checks."vicinae uses cached nixpkgs package" = checkCond "vicinae-uses-nixpkgs-package" (
+        kgb33-at-blue.programs.vicinae.package == bluePkgs.vicinae
+      );
+      checks."hyprland uses cached nixpkgs packages" = checkCond "hyprland-uses-nixpkgs-packages" (
+        kgb33-at-blue.wayland.windowManager.hyprland.package == bluePkgs.hyprland
+        &&
+          kgb33-at-blue.wayland.windowManager.hyprland.portalPackage == bluePkgs.xdg-desktop-portal-hyprland
+      );
     };
 }

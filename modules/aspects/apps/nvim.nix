@@ -10,6 +10,48 @@
   apps.nvim.homeManager =
     { pkgs, ... }:
     let
+
+      dang = pkgs.buildGoModule {
+        pname = "dang";
+        version = "00dc3801";
+
+        src = pkgs.fetchFromGitHub {
+          owner = "vito";
+          repo = "dang";
+          rev = "00dc3801b40963aedc3439ba8d636600f0873987";
+          hash = "sha256-5FNp7imzcEnqrx+Fo7D5GzlJzCcHmXsiLIcgXdahAv8=";
+        };
+        proxyVendor = true;
+        vendorHash = "sha256-mFzpZ5mxo1mkUsU7rFkT2u6KI7GQS9cE6lRYH3q5KGI=";
+        subPackages = [ "cmd/dang" ];
+        doCheck = false;
+        meta.mainProgram = "dang";
+      };
+
+      dang-nvim = pkgs.vimUtils.buildVimPlugin {
+        pname = "dang.nvim";
+        version = "a65213d";
+        src = pkgs.fetchFromGitHub {
+          owner = "vito";
+          repo = "dang.nvim";
+          rev = "a65213d599cd7646206c3d2e52797d5f4329db04";
+          hash = "sha256-FEou+bpr2aqys8z1Q6gBACmkpsohIZQB6SoF4lUNk2Q=";
+        };
+      };
+
+      dang-grammar = pkgs.tree-sitter.buildGrammar {
+        language = "dang";
+        version = dang.version;
+        src = dang.src;
+        location = "treesitter";
+        postPatch = ''
+          rm -rf queries
+        '';
+      };
+
+      dang-parser = (pkgs.neovimUtils.grammarToPlugin dang-grammar).overrideAttrs {
+        installQueries = false;
+      };
       compileFennel =
         name: src:
         pkgs.runCommand name
@@ -29,11 +71,12 @@
         url = "https://git.sr.ht/~micampe/fennel-ls-nvim-docs/blob/main/nvim.lua";
         hash = "sha256-ef9lDSKhECCE+GWqqxRsv43AtzoGzU67CCMed3EoS4A=";
       };
+      home.packages = [ dang ];
       programs.neovim = {
         extraPackages = with pkgs; [
-          biome
           clojure-lsp
           codebook
+          dang
           fennel-ls
           harper
           nixd
@@ -102,9 +145,17 @@
               type = "fennel";
               config = builtins.readFile ./nvim/plugins/orgmode.fnl;
             }
+            {
+              plugin = dang-nvim;
+              type = "fennel";
+              config = ''
+                ((. (require :dang) :setup))
+              '';
+            }
           ]
           ++ ts-queries
-          ++ ts-grammars;
+          ++ ts-grammars
+          ++ [ dang-parser ];
       };
     };
 }

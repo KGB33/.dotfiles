@@ -13,6 +13,19 @@ Write the test first. Watch it fail. Write minimal code to pass.
 
 **Violating the letter of the rules is violating the spirit of the rules.**
 
+## Required Testing Reference
+
+Before writing or changing tests, read [testing-anti-patterns.md](testing-anti-patterns.md),
+even when no mocks or test utilities are involved.
+
+A handoff to a test-writing worker must contain:
+- The approved behavior and independently specified acceptance examples.
+- The edit boundary, focused verification command, and requirement to return behavioral RED and GREEN evidence.
+- The **full contents** of `testing-anti-patterns.md`, directly in the handoff—not just its name, a link, a summary, or an instruction to read it later.
+
+The delegating agent reads and includes the reference before dispatch. Preserve
+pre-existing work; this skill never authorizes deleting someone else's edits.
+
 ## When to Use
 
 **Always:**
@@ -89,6 +102,8 @@ Vague name, tests mock not code
 - One behavior
 - Clear name
 - Real code (no mocks unless unavoidable)
+- Expected values come independently from requirements: literals, fixtures, invariants, or an independent reference—not production helpers or a copied production algorithm
+- Assert an observable consequence, not a fact guaranteed by test setup or a language/framework default
 
 ### Verify RED - Watch It Fail
 
@@ -101,7 +116,11 @@ npm test path/to/test.test.ts
 Confirm:
 - Test fails (not errors)
 - Failure message is expected
-- Fails because feature missing (not typos)
+- Fails because the required behavior is missing or wrong
+- Record the command, failing assertion, expected versus actual result, and why it exposes that behavior
+
+Missing imports, syntax errors, broken setup, and runner failures are not behavioral RED.
+Fix those first and rerun.
 
 **Test passes?** You're testing existing behavior. Fix test.
 
@@ -161,6 +180,11 @@ Confirm:
 **Test fails?** Fix code, not test.
 
 **Other tests fail?** Fix now.
+
+For consequential tests, if RED alone does not demonstrate detection, introduce a
+plausible defect and confirm the expected behavioral failure. Restore only your
+deliberate defect, then rerun verification. Passing once or increasing the test
+count is not proof that the tests protect the requirement.
 
 ### REFACTOR - Clean Up
 
@@ -271,9 +295,11 @@ Tests-first force edge case discovery before implementing. Tests-after verify yo
 
 Before marking work complete:
 
-- [ ] Every new function/method has a test
-- [ ] Watched each test fail before implementing
-- [ ] Each test failed for expected reason (feature missing, not typo)
+- [ ] Changed behavior has focused coverage; no tests solely for language/framework defaults
+- [ ] Read the anti-patterns reference before writing/changing tests; included it in full in test-writing handoffs
+- [ ] Expectations are independent of production helpers and algorithms
+- [ ] Watched each new behavioral test fail before implementing
+- [ ] Recorded the command and expected behavioral failure, not a setup/import error
 - [ ] Wrote minimal code to pass each test
 - [ ] All tests pass
 - [ ] Output pristine (no errors, warnings)
@@ -299,10 +325,9 @@ Never fix bugs without a test.
 
 ## Testing Anti-Patterns
 
-When adding mocks or test utilities, read [testing-anti-patterns.md](testing-anti-patterns.md) to avoid common pitfalls:
-- Testing mock behavior instead of real behavior
-- Adding test-only methods to production classes
-- Mocking without understanding dependencies
+The required [testing-anti-patterns.md](testing-anti-patterns.md) reference covers mock
+behavior, test-only production APIs, dependency assumptions, tautological assertions,
+and test theater. Apply it to every test change, not only changes involving mocks.
 
 ## Final Rule
 

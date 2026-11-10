@@ -26,20 +26,18 @@
         den.unfree.predicates = [
           "obsidian"
         ];
-        home.packages =
-          with pkgs;
-          [
-            awscli2
-            bat
-            doggo
-            fd
-            fnlfmt
-            gh
-            obsidian
-            python3
-            ripgrep
-            tuicr
-          ];
+        home.packages = with pkgs; [
+          awscli2
+          bat
+          doggo
+          fd
+          fnlfmt
+          gh
+          obsidian
+          python3
+          ripgrep
+          tuicr
+        ];
       };
   };
 }

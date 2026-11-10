@@ -35,6 +35,35 @@ in
       piExtensionRuntime = mkPiExtensionRuntime pkgs;
     in
     {
+      checks.pi-factory-tests =
+        pkgs.runCommand "pi-factory-tests"
+          {
+            nativeBuildInputs = [
+              piExtensionRuntime
+              pkgs.nodejs
+              pkgs.git
+            ];
+          }
+          ''
+            mkdir -p pi
+            cp ${./pi/factory.cljs} pi/factory.cljs
+            cp ${./pi/factory-test.cljs} pi/factory_test.cljs
+            mkdir -p node_modules/@earendil-works/pi-coding-agent
+            ln -s ${piExtensionRuntime}/lib/node_modules/cherry-cljs node_modules/cherry-cljs
+            printf '{"type":"module","exports":"./index.js"}\n' \
+              > node_modules/@earendil-works/pi-coding-agent/package.json
+            printf '%s\n' \
+              'export class BorderedLoader {' \
+              '  constructor() { this.controller = new AbortController(); this.signal = this.controller.signal; }' \
+              '}' \
+              'export const withFileMutationQueue = (_path, fn) => fn();' \
+              > node_modules/@earendil-works/pi-coding-agent/index.js
+            printf '{:paths ["."]}\n' > cherry.edn
+            cherry compile pi/factory.cljs pi/factory_test.cljs
+            node --test pi/factory_test.mjs
+            touch "$out"
+          '';
+
       checks.pi-agent-status-tests =
         pkgs.runCommand "pi-agent-status-tests"
           {
@@ -141,15 +170,27 @@ in
       '';
       compileClojureScript =
         name: source:
-        pkgs.runCommand name { nativeBuildInputs = [ pkgs.nodejs ]; } ''
-          node ${cherryCompiler} ${source} "$out"
-        '';
-      workflowContextExtension = compileClojureScript "pi-workflow-context-extension" ./pi/workflow-context.cljs;
+        let
+          extension = pkgs.runCommand name { nativeBuildInputs = [ pkgs.nodejs ]; } ''
+            # Pi resolves symlinks before loading, so dependencies must live beside the store file.
+            mkdir -p "$out"
+            ln -s ${piExtensionRuntime}/lib/node_modules "$out/node_modules"
+            node ${cherryCompiler} ${source} "$out/index.js"
+
+            # --help loads extensions but exits successfully even on load errors.
+            export HOME="$TMPDIR/home"
+            export PI_CODING_AGENT_DIR="$HOME/.pi/agent"
+            mkdir -p "$PI_CODING_AGENT_DIR"
+            ${piPackage}/bin/pi --offline -ne -e "$out/index.js" --help > load.log 2>&1
+            if grep 'Failed to load extension' load.log; then
+              exit 1
+            fi
+          '';
+        in
+        "${extension}/index.js";
       piWorkflowPackage = pkgs.runCommand "pi-workflow-package" { } ''
-        mkdir -p "$out/extensions"
+        mkdir -p "$out"
         cp -r ${./pi/vibes/skills} "$out/skills"
-        cp ${workflowContextExtension} "$out/extensions/workflow-context.js"
-        ln -s ${piExtensionRuntime}/lib/node_modules "$out/node_modules"
       '';
 
       colors = config.lib.stylix.colors.withHashtag;
@@ -248,8 +289,6 @@ in
     {
       home.packages = [ piExtensionRuntime ];
 
-      home.sessionVariables.NEORG_WORKSPACE_PATH = "~/Notes/";
-
       programs.pi-coding-agent = {
         enable = true;
         package = piPackage;
@@ -293,16 +332,13 @@ in
           force = true;
           source = compileClojureScript "pi-otel-extension" ./pi/otel.cljs;
         };
+        "${piConfigDir}/extensions/factory.js" = {
+          force = true;
+          source = compileClojureScript "pi-factory-extension" ./pi/factory.cljs;
+        };
         "${piConfigDir}/extensions/agent-status.js" = {
           force = true;
           source = compileClojureScript "pi-agent-status-extension" ./pi/agent-status.cljs;
-        };
-
-        # Resolve compiled extensions' normal npm imports from the same locked
-        # runtime used by the compiler.
-        "${piConfigDir}/extensions/node_modules" = {
-          force = true;
-          source = "${piExtensionRuntime}/lib/node_modules";
         };
       };
     };
