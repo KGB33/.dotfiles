@@ -301,7 +301,6 @@ in
           theme = "stylix";
           skills = [
             "${inputs.ponytail}/skills"
-            "${inputs.hunk}/.agents/skills/hunk-review"
           ];
           packages = [
             "${piWorkflowPackage}"
