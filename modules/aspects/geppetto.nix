@@ -41,6 +41,12 @@
           pulse.enable = true;
         };
 
+        hardware.bluetooth = {
+          enable = true;
+          powerOnBoot = true;
+          settings = { General = { Experimental = true;};};
+        };
+
         # Hardware configuration
         imports = [
           (modulesPath + "/installer/scan/not-detected.nix")
