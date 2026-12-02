@@ -21,13 +21,7 @@ let
     };
 in
 {
-  flake-file.inputs = {
-    llm-agents.url = "github:numtide/llm-agents.nix";
-    ponytail = {
-      url = "github:DietrichGebert/ponytail";
-      flake = false;
-    };
-  };
+  flake-file.inputs.llm-agents.url = "github:numtide/llm-agents.nix";
 
   perSystem =
     { pkgs, ... }:
@@ -35,35 +29,6 @@ in
       piExtensionRuntime = mkPiExtensionRuntime pkgs;
     in
     {
-      checks.pi-factory-tests =
-        pkgs.runCommand "pi-factory-tests"
-          {
-            nativeBuildInputs = [
-              piExtensionRuntime
-              pkgs.nodejs
-              pkgs.git
-            ];
-          }
-          ''
-            mkdir -p pi
-            cp ${./pi/factory.cljs} pi/factory.cljs
-            cp ${./pi/factory-test.cljs} pi/factory_test.cljs
-            mkdir -p node_modules/@earendil-works/pi-coding-agent
-            ln -s ${piExtensionRuntime}/lib/node_modules/cherry-cljs node_modules/cherry-cljs
-            printf '{"type":"module","exports":"./index.js"}\n' \
-              > node_modules/@earendil-works/pi-coding-agent/package.json
-            printf '%s\n' \
-              'export class BorderedLoader {' \
-              '  constructor() { this.controller = new AbortController(); this.signal = this.controller.signal; }' \
-              '}' \
-              'export const withFileMutationQueue = (_path, fn) => fn();' \
-              > node_modules/@earendil-works/pi-coding-agent/index.js
-            printf '{:paths ["."]}\n' > cherry.edn
-            cherry compile pi/factory.cljs pi/factory_test.cljs
-            node --test pi/factory_test.mjs
-            touch "$out"
-          '';
-
       checks.pi-agent-status-tests =
         pkgs.runCommand "pi-agent-status-tests"
           {
@@ -188,11 +153,6 @@ in
           '';
         in
         "${extension}/index.js";
-      piWorkflowPackage = pkgs.runCommand "pi-workflow-package" { } ''
-        mkdir -p "$out"
-        cp -r ${./pi/vibes/skills} "$out/skills"
-      '';
-
       colors = config.lib.stylix.colors.withHashtag;
       piTheme = {
         "$schema" =
@@ -299,11 +259,7 @@ in
           defaultModel = "gpt-6.1-sol";
           defaultThinkingLevel = "high";
           theme = "stylix";
-          skills = [
-            "${inputs.ponytail}/skills"
-          ];
           packages = [
-            "${piWorkflowPackage}"
             "npm:pi-subagents"
             "npm:pi-web-access"
           ];
@@ -330,10 +286,6 @@ in
         "${piConfigDir}/extensions/otel.js" = {
           force = true;
           source = compileClojureScript "pi-otel-extension" ./pi/otel.cljs;
-        };
-        "${piConfigDir}/extensions/factory.js" = {
-          force = true;
-          source = compileClojureScript "pi-factory-extension" ./pi/factory.cljs;
         };
         "${piConfigDir}/extensions/agent-status.js" = {
           force = true;
