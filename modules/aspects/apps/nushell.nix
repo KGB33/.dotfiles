@@ -49,29 +49,35 @@
       apps.shell
     ];
     homeManager =
-      { pkgs, ... }:
+      { pkgs, lib, ... }:
       {
         home.shell.enableNushellIntegration = true;
         programs.nushell = {
           enable = true;
           settings = {
             edit_mode = "vi";
-            keybindings = [
-              {
-                name = "insert_last_command";
-                modifier = "alt";
-                keycode = "char_l";
-                mode = [
-                  "emacs"
-                  "vi_insert"
-                  "vi_normal"
+            keybindings =
+              let
+                myBinds = [
+                  {
+                    name = "insert_last_command";
+                    modifier = "alt";
+                    keycode = "char_l";
+                    mode = [
+                      "emacs"
+                      "vi_insert"
+                      "vi_normal"
+                    ];
+                    event = {
+                      send = "ExecuteHostCommand";
+                      cmd = "commandline edit --insert (history | last | get command)";
+                    };
+                  }
                 ];
-                event = {
-                  send = "ExecuteHostCommand";
-                  cmd = "commandline edit --insert (history | last | get command)";
-                };
-              }
-            ];
+              in
+              lib.hm.nushell.mkNushellInline ''
+                (config default).keybindings ++ ${lib.hm.nushell.toNushell { } myBinds}
+              '';
           };
         };
       };
