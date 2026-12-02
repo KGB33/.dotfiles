@@ -21,7 +21,17 @@ let
     };
 in
 {
-  flake-file.inputs.llm-agents.url = "github:numtide/llm-agents.nix";
+  flake-file.inputs = {
+    llm-agents.url = "github:numtide/llm-agents.nix";
+    mattpocock-skills = {
+      url = "github:mattpocock/skills";
+      flake = false;
+    };
+    trailofbits-skills = {
+      url = "github:trailofbits/skills";
+      flake = false;
+    };
+  };
 
   perSystem =
     { pkgs, ... }:
@@ -245,6 +255,12 @@ in
         };
       };
       piConfigDir = config.programs.pi-coding-agent.configDir;
+      mattSkills = builtins.fromJSON (
+        builtins.readFile "${inputs.mattpocock-skills}/.claude-plugin/plugin.json"
+      );
+      trailOfBitsMarketplace = builtins.fromJSON (
+        builtins.readFile "${inputs.trailofbits-skills}/.claude-plugin/marketplace.json"
+      );
     in
     {
       home.packages = [ piExtensionRuntime ];
@@ -263,6 +279,13 @@ in
             "npm:pi-subagents"
             "npm:pi-web-access"
           ];
+          # Follow the published catalogs, not experimental skills or test fixtures.
+          skills =
+            map (skill: "${inputs.mattpocock-skills}/${skill}") mattSkills.skills
+            ++ builtins.filter builtins.pathExists (
+              # Command-only Claude plugins have no portable skills directory.
+              map (plugin: "${inputs.trailofbits-skills}/${plugin.source}/skills") trailOfBitsMarketplace.plugins
+            );
           lastChangelogVersion = piPackage.version;
         };
       };
